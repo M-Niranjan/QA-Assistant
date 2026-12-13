@@ -17,3 +17,12 @@ export function isLoopbackUrl(url: string): boolean {
     return /127\.0\.0\.1|localhost/i.test(url);
   }
 }
+
+export function isRemoteHostedOrigin(): boolean {
+  if (typeof window === 'undefined') return false;
+  return !isLoopbackUrl(window.location.origin);
+}
+
+export function isMobileLoopbackTarget(liveApiUrl: string): boolean {
+  return isMobileDevice() && isLoopbackUrl(liveApiUrl);
+}

@@ -1,10 +1,12 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getDemoOverview, runDemoAssistantTurn } from '@/services/demoEngine';
+import { liveApi } from '@/services/liveApi';
 import { useAppStore } from '@/stores/useAppStore';
-import { LiveBackendUnavailableCard } from '@/components/LiveConnectionBanner';
+import * as deviceUtils from '@/utils/device';
+import { DemoModeBanner, LiveBackendUnavailableCard } from '@/components/LiveConnectionBanner';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { ThemePreviewCards } from '@/components/ThemePreviewCards';
 import { AppLayout } from '@/layouts/AppLayout';
@@ -153,5 +155,36 @@ describe('HardwareIQ Frontend Demo Engine & Mode Separation', () => {
     expect(gpuLink).toBeDefined();
     fireEvent.click(gpuLink!);
     expect(screen.queryByRole('dialog', { name: /Mobile Navigation Drawer/i })).toBeNull();
+  });
+
+  it('guides Android browsers away from 127.0.0.1 loopback in DemoModeBanner and liveApi', async () => {
+    const origUa = navigator.userAgent;
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
+      configurable: true,
+    });
+    const remoteSpy = vi.spyOn(deviceUtils, 'isRemoteHostedOrigin').mockReturnValue(true);
+
+    try {
+      useAppStore.setState({ mode: 'demo', liveApiUrl: 'http://127.0.0.1:3001' });
+      render(
+        <MemoryRouter>
+          <DemoModeBanner />
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByRole('button', { name: /Pair Laptop Backend/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Connect Local Backend/i })).toBeNull();
+
+      await expect(
+        liveApi.getHealth({ baseUrl: 'http://127.0.0.1:3001' }),
+      ).rejects.toThrow(/Android phone/i);
+    } finally {
+      remoteSpy.mockRestore();
+      Object.defineProperty(navigator, 'userAgent', {
+        value: origUa,
+        configurable: true,
+      });
+    }
   });
 });

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { APP_CONFIG } from '@/config/env';
 import { AccentColor, OperatingMode, ThemeMode } from '@/types/hardware';
+import { isLoopbackUrl, isMobileDevice, isRemoteHostedOrigin } from '@/utils/device';
 
 interface AppState {
   mode: OperatingMode;
@@ -58,11 +59,21 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'hardwareiq-preferences',
-      version: 2,
-      migrate: (persistedState: unknown) => {
+      version: 3,
+      migrate: (persistedState: unknown, version: number) => {
         const st = (persistedState ?? {}) as Record<string, unknown>;
         if (st.selectedModel === 'qwen2.5:7b-instruct') {
           st.selectedModel = 'auto';
+        }
+        // Recover mobile browsers previously left in Live Mode against unreachable loopback 127.0.0.1
+        if (version < 3 && isMobileDevice() && isRemoteHostedOrigin()) {
+          const url =
+            typeof st.liveApiUrl === 'string'
+              ? st.liveApiUrl
+              : APP_CONFIG.defaultLiveApiUrl;
+          if (st.mode === 'live' && isLoopbackUrl(url)) {
+            st.mode = APP_CONFIG.defaultMode;
+          }
         }
         return st;
       },

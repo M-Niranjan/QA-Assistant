@@ -1,11 +1,15 @@
-import { AlertTriangle, FlaskConical, RefreshCw, ServerOff, Smartphone } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, FlaskConical, RefreshCw, ServerOff, Settings, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAppStore } from '@/stores/useAppStore';
-import { isLoopbackUrl, isMobileDevice } from '@/utils/device';
+import { isMobileLoopbackTarget } from '@/utils/device';
 
 export function DemoModeBanner() {
+  const navigate = useNavigate();
   const setMode = useAppStore((s) => s.setMode);
+  const liveApiUrl = useAppStore((s) => s.liveApiUrl);
+  const mobileLoopback = isMobileLoopbackTarget(liveApiUrl);
 
   return (
     <div className="theme-transition mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-primary/25 bg-primary/8 px-3.5 py-2.5 text-xs sm:mb-5 sm:px-4">
@@ -16,14 +20,26 @@ export function DemoModeBanner() {
           workstation. These figures do not represent your physical device.
         </span>
       </div>
-      <Button
-        size="sm"
-        variant="outline"
-        className="min-h-[40px] w-full sm:min-h-[32px] sm:w-auto"
-        onClick={() => setMode('live')}
-      >
-        Connect Local Backend
-      </Button>
+      {mobileLoopback ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-h-[40px] w-full sm:min-h-[32px] sm:w-auto"
+          onClick={() => navigate('/settings')}
+        >
+          <Settings className="h-3.5 w-3.5" />
+          Pair Laptop Backend
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-h-[40px] w-full sm:min-h-[32px] sm:w-auto"
+          onClick={() => setMode('live')}
+        >
+          Connect Local Backend
+        </Button>
+      )}
     </div>
   );
 }
@@ -35,13 +51,14 @@ export function LiveBackendUnavailableCard({
   error?: unknown;
   onRetry?: () => void;
 }) {
+  const navigate = useNavigate();
   const liveApiUrl = useAppStore((s) => s.liveApiUrl);
   const setMode = useAppStore((s) => s.setMode);
   const isHttpsHosted =
     typeof window !== 'undefined' &&
     window.location.protocol === 'https:' &&
     liveApiUrl.startsWith('http://');
-  const isMobileLoopback = isMobileDevice() && isLoopbackUrl(liveApiUrl);
+  const isMobileLoopback = isMobileLoopbackTarget(liveApiUrl);
 
   const message =
     error instanceof Error ? error.message : 'Unable to reach local NestJS hardware backend.';
@@ -78,8 +95,8 @@ export function LiveBackendUnavailableCard({
                 <span>
                   On an Android phone, <code>127.0.0.1</code> refers to the phone itself—not your
                   Linux laptop—and mobile browsers cannot run Linux hardware commands directly.
-                  Use <strong>Online Demo Mode</strong> on mobile, or configure an authorized
-                  paired Linux laptop URL in Settings.
+                  Use <strong>Enter Demo Mode</strong> on mobile, or pair your laptop&apos;s
+                  backend over an HTTPS tunnel URL in <strong>Settings</strong>.
                 </span>
               </div>
             )}
@@ -90,15 +107,15 @@ export function LiveBackendUnavailableCard({
                 <span>
                   You are viewing the HTTPS-hosted site. Some browsers block HTTPS pages from
                   calling local <code>http://127.0.0.1</code> APIs (Mixed Content / Private Network
-                  Access). Run the frontend locally at <code>http://127.0.0.1:5173</code> for
-                  full Live Hardware inspection, or explore Online Demo Mode below.
+                  Access). Run the frontend locally at <code>http://127.0.0.1:5173</code> or configure
+                  an HTTPS tunnel URL in Settings, or explore Online Demo Mode below.
                 </span>
               </div>
             )}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {onRetry && (
+          {onRetry && !isMobileLoopback && (
             <Button
               size="sm"
               variant="outline"
@@ -109,6 +126,15 @@ export function LiveBackendUnavailableCard({
               Retry
             </Button>
           )}
+          <Button
+            size="sm"
+            variant="outline"
+            className="min-h-[44px] flex-1 sm:min-h-[36px] sm:flex-initial"
+            onClick={() => navigate('/settings')}
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Settings
+          </Button>
           <Button
             size="sm"
             className="min-h-[44px] flex-1 sm:min-h-[36px] sm:flex-initial"

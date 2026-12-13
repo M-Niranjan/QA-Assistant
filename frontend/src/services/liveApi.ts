@@ -18,10 +18,20 @@ import {
   ThermalInfo,
   ToolActivityEntry,
 } from '@/types/hardware';
+import { isMobileLoopbackTarget, isRemoteHostedOrigin } from '@/utils/device';
 
 export interface LiveApiOptions {
   baseUrl: string;
   apiKey?: string;
+}
+
+const MOBILE_LOOPBACK_ERROR =
+  'On an Android phone, 127.0.0.1 refers to the phone itself—not your laptop. Switch to Demo Mode or configure a paired HTTPS laptop tunnel URL in Settings.';
+
+function assertReachableFromMobile(baseUrl: string): void {
+  if (isMobileLoopbackTarget(baseUrl) && isRemoteHostedOrigin()) {
+    throw new Error(MOBILE_LOOPBACK_ERROR);
+  }
 }
 
 function buildHeaders(apiKey?: string): Record<string, string> {
@@ -39,6 +49,7 @@ async function fetchJson<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
+  assertReachableFromMobile(opts.baseUrl);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   const signal = init?.signal
@@ -125,6 +136,7 @@ export const liveApi = {
       onError?: (err: { code: string; message: string }) => void;
     },
   ): Promise<void> {
+    assertReachableFromMobile(opts.baseUrl);
     let res: Response;
     try {
       res = await fetch(`${opts.baseUrl}/api/chat`, {

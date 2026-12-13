@@ -14,11 +14,16 @@ import {
   getDemoThermalInfo,
 } from '@/services/demoEngine';
 import { liveApi } from '@/services/liveApi';
+import { isMobileLoopbackTarget, isRemoteHostedOrigin } from '@/utils/device';
 
 function useLiveOpts() {
   const baseUrl = useAppStore((s) => s.liveApiUrl);
   const apiKey = useAppStore((s) => s.localApiKey);
   return { baseUrl, apiKey };
+}
+
+function shouldRetryLiveQuery(baseUrl: string): boolean {
+  return !(isMobileLoopbackTarget(baseUrl) && isRemoteHostedOrigin());
 }
 
 export function useBackendHealth() {
@@ -49,8 +54,8 @@ export function useBackendHealth() {
       }
       return liveApi.getHealth(opts);
     },
-    refetchInterval: mode === 'live' ? 15000 : false,
-    retry: 1,
+    refetchInterval: mode === 'live' && shouldRetryLiveQuery(opts.baseUrl) ? 15000 : false,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
     staleTime: 8000,
   });
 }
@@ -65,9 +70,9 @@ export function useHardwareOverview() {
       if (mode === 'demo') return getDemoOverview();
       return liveApi.getOverview(opts);
     },
-    refetchInterval: mode === 'live' ? 8000 : false,
+    refetchInterval: mode === 'live' && shouldRetryLiveQuery(opts.baseUrl) ? 8000 : false,
     staleTime: 5000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -83,9 +88,9 @@ export function useCpuData() {
       }
       return liveApi.getCpu(opts);
     },
-    refetchInterval: mode === 'live' ? 5000 : false,
+    refetchInterval: mode === 'live' && shouldRetryLiveQuery(opts.baseUrl) ? 5000 : false,
     staleTime: 3000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -99,9 +104,9 @@ export function useMemoryData() {
       if (mode === 'demo') return getDemoMemory();
       return liveApi.getMemory(opts);
     },
-    refetchInterval: mode === 'live' ? 6000 : false,
+    refetchInterval: mode === 'live' && shouldRetryLiveQuery(opts.baseUrl) ? 6000 : false,
     staleTime: 4000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -116,7 +121,7 @@ export function useStorageData() {
       return liveApi.getStorage(opts);
     },
     staleTime: 15000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -131,7 +136,7 @@ export function useGpuData() {
       return liveApi.getGpu(opts);
     },
     staleTime: 20000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -145,9 +150,9 @@ export function useBatteryData() {
       if (mode === 'demo') return getDemoBatteryInfo();
       return liveApi.getBattery(opts);
     },
-    refetchInterval: mode === 'live' ? 10000 : false,
+    refetchInterval: mode === 'live' && shouldRetryLiveQuery(opts.baseUrl) ? 10000 : false,
     staleTime: 5000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -161,9 +166,9 @@ export function useThermalData() {
       if (mode === 'demo') return getDemoThermalInfo();
       return liveApi.getThermal(opts);
     },
-    refetchInterval: mode === 'live' ? 5000 : false,
+    refetchInterval: mode === 'live' && shouldRetryLiveQuery(opts.baseUrl) ? 5000 : false,
     staleTime: 3000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -178,7 +183,7 @@ export function useSystemData() {
       return liveApi.getSystem(opts);
     },
     staleTime: 30000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -209,7 +214,7 @@ export function useAiModels() {
       return liveApi.getAiModels(opts);
     },
     staleTime: 15000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -243,9 +248,9 @@ export function useToolActivity() {
       }
       return liveApi.getToolActivity(opts);
     },
-    refetchInterval: mode === 'live' ? 4000 : false,
+    refetchInterval: mode === 'live' && shouldRetryLiveQuery(opts.baseUrl) ? 4000 : false,
     staleTime: 2000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 }
 
@@ -264,7 +269,7 @@ export function useDiagnostics() {
       return liveApi.getDiagnostics(opts);
     },
     staleTime: 20000,
-    retry: 1,
+    retry: () => shouldRetryLiveQuery(opts.baseUrl),
   });
 
   const runMutation = useMutation({

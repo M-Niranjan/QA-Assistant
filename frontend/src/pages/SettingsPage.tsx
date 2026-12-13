@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Cloud, KeyRound, Palette, Server, Shield, Sparkles, Trash2 } from 'lucide-react';
+import { Check, Cloud, KeyRound, Palette, Server, Shield, Smartphone, Sparkles, Trash2 } from 'lucide-react';
 import { ThemePreviewCards } from '@/components/ThemePreviewCards';
 import { useTheme } from '@/components/ThemeProvider';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ import { firebaseClient } from '@/services/firebaseClient';
 import { useAppStore } from '@/stores/useAppStore';
 import { useChatStore } from '@/stores/useChatStore';
 import { AccentColor } from '@/types/hardware';
+import { isMobileLoopbackTarget } from '@/utils/device';
 
 const ACCENTS: Array<{ id: AccentColor; label: string; swatch: string }> = [
   { id: 'theme', label: 'Theme Default', swatch: 'bg-primary' },
@@ -261,6 +262,25 @@ export default function SettingsPage() {
               </Badge>
             )}
           </div>
+
+          {isMobileLoopbackTarget(liveApiUrl) && (
+            <div className="flex items-start gap-2 rounded-xl border border-border bg-secondary/70 p-3 text-[11px] text-muted-foreground">
+              <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <div className="space-y-1">
+                <div className="font-medium text-foreground">
+                  Connecting from Android Phone
+                </div>
+                <p>
+                  <code>127.0.0.1:3001</code> refers to the phone itself, not your laptop. For
+                  mobile testing without a tunnel, use <strong>Demo Mode</strong>. To inspect your
+                  laptop live from Android on HTTPS, expose port <code>3001</code> over an HTTPS
+                  tunnel (e.g. Cloudflare Tunnel), add{' '}
+                  <code>https://hardwareiq-ai.vercel.app</code> to <code>ALLOWED_ORIGINS</code> in{' '}
+                  <code>backend/.env</code>, and paste the HTTPS tunnel URL above.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="border-t border-border/60 pt-4">
             <label className="mb-1.5 flex items-center gap-1.5 font-medium">

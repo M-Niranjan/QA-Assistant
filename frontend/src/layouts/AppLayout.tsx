@@ -385,6 +385,18 @@ export function AppLayout() {
                           ? 'Live Connected'
                           : 'Backend Offline'}
                     </span>
+                    {mode === 'live' && !isLiveConnected && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('demo');
+                          setMobileMenuOpen(false);
+                        }}
+                        className="ml-1 shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/25"
+                      >
+                        Use Demo
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -555,10 +567,15 @@ export function AppLayout() {
                     <span className="h-1.5 w-1.5 rounded-full bg-red-500 dark:bg-red-400" />
                     Backend Offline
                   </Badge>
-                  <span
-                    className="inline-flex h-2.5 w-2.5 rounded-full bg-red-500 sm:hidden"
-                    title="Backend Offline"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setMode('demo')}
+                    title="Backend Offline — tap to switch to Online Demo Mode"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive sm:hidden"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                    <span>Offline</span>
+                  </button>
                 </>
               )}
             </div>
