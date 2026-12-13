@@ -1,0 +1,262 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Pearl Platinum — Premium Light Mode */
+  :root,
+  .light {
+    --surface-main: #f5f6f8;
+    --surface-sidebar: #ffffff;
+    --surface-header: #ffffff;
+    --surface-card: #ffffff;
+    --surface-secondary: #eef1f5;
+    --surface-hover: #f0f3f8;
+    --text-primary: #171717;
+    --text-secondary: #64748b;
+    --border-subtle: #e2e5eb;
+    --accent-primary: #2563eb;
+    --accent-selected-bg: #eff6ff;
+    --accent-selected-fg: #1d4ed8;
+    --chart-secondary: #0ea5e9;
+
+    --background: 220 20% 96.7%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+    --primary: 221 83% 53.3%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 27% 94.7%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 214 27% 94.7%;
+    --muted-foreground: 215 16% 46.9%;
+    --accent: 218 36% 95.7%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 19% 90.4%;
+    --input: 220 19% 90.4%;
+    --ring: 221 83% 53.3%;
+    --radius: 0.75rem;
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  }
+
+  /* Obsidian Black — Premium Dark Mode */
+  .dark {
+    --surface-main: #0a0a0a;
+    --surface-sidebar: #111111;
+    --surface-header: #101010;
+    --surface-card: #181818;
+    --surface-secondary: #202020;
+    --surface-hover: #252525;
+    --text-primary: #f5f5f5;
+    --text-secondary: #a3a3a3;
+    --border-subtle: #2c2c2c;
+    --accent-primary: #8b5cf6;
+    --accent-selected-bg: rgba(139, 92, 246, 0.14);
+    --accent-selected-fg: #c4b5fd;
+    --chart-secondary: #a3a3a3;
+
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 96.1%;
+    --card: 0 0% 9.4%;
+    --card-foreground: 0 0% 96.1%;
+    --popover: 0 0% 9.4%;
+    --popover-foreground: 0 0% 96.1%;
+    --primary: 258 90% 66.3%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 12.5%;
+    --secondary-foreground: 0 0% 96.1%;
+    --muted: 0 0% 12.5%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.5%;
+    --accent-foreground: 0 0% 96.1%;
+    --destructive: 0 72% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 17.3%;
+    --input: 0 0% 17.3%;
+    --ring: 258 90% 66.3%;
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 16px rgba(0, 0, 0, 0.25);
+  }
+
+  [data-accent='violet'] {
+    --primary: 258 90% 66.3%;
+    --ring: 258 90% 66.3%;
+    --accent-primary: #8b5cf6;
+    --accent-selected-bg: rgba(139, 92, 246, 0.14);
+    --accent-selected-fg: #c4b5fd;
+  }
+
+  .light[data-accent='violet'] {
+    --accent-selected-bg: #f3e8ff;
+    --accent-selected-fg: #6d28d9;
+  }
+
+  [data-accent='blue'] {
+    --primary: 221 83% 53.3%;
+    --ring: 221 83% 53.3%;
+    --accent-primary: #2563eb;
+    --accent-selected-bg: rgba(37, 99, 235, 0.16);
+    --accent-selected-fg: #93c5fd;
+  }
+
+  .light[data-accent='blue'] {
+    --accent-selected-bg: #eff6ff;
+    --accent-selected-fg: #1d4ed8;
+  }
+
+  [data-accent='indigo'] {
+    --primary: 238 84% 67%;
+    --ring: 238 84% 67%;
+    --accent-primary: #6366f1;
+    --accent-selected-bg: rgba(99, 102, 241, 0.16);
+    --accent-selected-fg: #c7d2fe;
+  }
+
+  .light[data-accent='indigo'] {
+    --accent-selected-bg: #eef2ff;
+    --accent-selected-fg: #4338ca;
+  }
+
+  [data-accent='cyan'] {
+    --primary: 190 88% 42%;
+    --ring: 190 88% 42%;
+    --accent-primary: #0891b2;
+    --accent-selected-bg: rgba(8, 145, 178, 0.16);
+    --accent-selected-fg: #67e8f9;
+  }
+
+  .light[data-accent='cyan'] {
+    --accent-selected-bg: #ecfeff;
+    --accent-selected-fg: #0e7490;
+  }
+
+  [data-accent='emerald'] {
+    --primary: 160 84% 39%;
+    --ring: 160 84% 39%;
+    --accent-primary: #10b981;
+    --accent-selected-bg: rgba(16, 185, 129, 0.16);
+    --accent-selected-fg: #6ee7b7;
+  }
+
+  .light[data-accent='emerald'] {
+    --accent-selected-bg: #ecfdf5;
+    --accent-selected-fg: #047857;
+  }
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--border-subtle);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background-color: var(--surface-main);
+    color: var(--text-primary);
+    @apply font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  aside,
+  header,
+  main {
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  }
+
+  button,
+  a,
+  [role='button'],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  .scroll-touch {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .heading-page {
+    font-size: clamp(1.125rem, 2.2vw + 0.6rem, 1.5rem);
+    line-height: 1.25;
+  }
+
+  .metric-value {
+    font-size: clamp(1.375rem, 2vw + 0.75rem, 1.65rem);
+    line-height: 1.15;
+  }
+
+  .safe-pb {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .safe-pt {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-fade-in {
+  animation: pageFadeIn 120ms ease-out;
+}
+
+/* Custom sleek scrollbars matching Obsidian Black & Pearl Platinum */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
