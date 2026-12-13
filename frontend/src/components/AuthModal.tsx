@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
-import { firebaseClient } from '@/services/firebaseClient';
+import { firebaseClient, formatFirebaseAuthError } from '@/services/firebaseClient';
 
 const AuthSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -38,7 +38,7 @@ export function AuthModal() {
         await firebaseClient.resetPassword(email);
         setNotice('Password reset link sent to your email.');
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to send reset email.');
+        setError(formatFirebaseAuthError(err));
       } finally {
         setSubmitting(false);
       }
@@ -60,7 +60,7 @@ export function AuthModal() {
       }
       setAuthModalOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
+      setError(formatFirebaseAuthError(err));
     } finally {
       setSubmitting(false);
     }
@@ -70,10 +70,12 @@ export function AuthModal() {
     setError(null);
     setSubmitting(true);
     try {
-      await firebaseClient.signInGoogle();
-      setAuthModalOpen(false);
+      const user = await firebaseClient.signInGoogle();
+      if (user) {
+        setAuthModalOpen(false);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setError(formatFirebaseAuthError(err));
     } finally {
       setSubmitting(false);
     }

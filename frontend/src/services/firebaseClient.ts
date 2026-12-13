@@ -5,10 +5,12 @@ import {
   User,
   createUserWithEmailAndPassword,
   getAuth,
+  getRedirectResult,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
 } from 'firebase/auth';
@@ -29,6 +31,7 @@ import { AccentColor, Conversation, DiagnosticReport, ThemeMode } from '@/types/
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
+let redirectChecked = false;
 
 function ensureFirebase(): { auth: Auth; db: Firestore } | null {
   if (!isFirebaseConfigured()) {
@@ -46,6 +49,55 @@ function ensureFirebase(): { auth: Auth; db: Firestore } | null {
   return { auth: authInstance, db: dbInstance };
 }
 
+async function upsertUserProfileBestEffort(db: Firestore, user: User, fallbackName?: string) {
+  try {
+    await setDoc(
+      doc(db, 'users', user.uid),
+      {
+        uid: user.uid,
+        email: user.email,
+        displayName: fallbackName?.trim() || user.displayName || null,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true },
+    );
+  } catch {
+    // Non-fatal: Auth sign-in still succeeds even if Firestore DB/rules are not yet provisioned
+  }
+}
+
+export function formatFirebaseAuthError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email or password. Please check your credentials and try again.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Try signing in instead.';
+    case 'auth/weak-password':
+      return 'Password is too weak. Use at least 6 characters.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/popup-closed-by-user':
+      return 'Google sign-in popup was closed before completing.';
+    case 'auth/popup-blocked':
+      return 'Popup was blocked by your browser. Redirecting to Google sign-in...';
+    case 'auth/operation-not-allowed':
+      return 'This sign-in provider is not enabled in Firebase Console → Authentication → Sign-in method.';
+    case 'auth/unauthorized-domain':
+      return `Domain '${typeof window !== 'undefined' ? window.location.hostname : ''}' is not in Firebase Authorized Domains.`;
+    default:
+      return error instanceof Error ? error.message : 'Authentication failed.';
+  }
+}
+
 export const firebaseClient = {
   isConfigured: isFirebaseConfigured,
 
@@ -55,6 +107,18 @@ export const firebaseClient = {
       callback(null);
       return () => undefined;
     }
+
+    if (!redirectChecked) {
+      redirectChecked = true;
+      getRedirectResult(fb.auth)
+        .then((res) => {
+          if (res?.user) {
+            void upsertUserProfileBestEffort(fb.db, res.user);
+          }
+        })
+        .catch(() => undefined);
+    }
+
     return onAuthStateChanged(fb.auth, callback);
   },
 
@@ -62,6 +126,7 @@ export const firebaseClient = {
     const fb = ensureFirebase();
     if (!fb) throw new Error('Firebase is not configured.');
     const cred = await signInWithEmailAndPassword(fb.auth, email, password);
+    void upsertUserProfileBestEffort(fb.db, cred.user);
     return cred.user;
   },
 
@@ -70,37 +135,33 @@ export const firebaseClient = {
     if (!fb) throw new Error('Firebase is not configured.');
     const cred = await createUserWithEmailAndPassword(fb.auth, email, password);
     if (displayName.trim()) {
-      await updateProfile(cred.user, { displayName: displayName.trim() });
+      await updateProfile(cred.user, { displayName: displayName.trim() }).catch(() => undefined);
     }
-    await setDoc(
-      doc(fb.db, 'users', cred.user.uid),
-      {
-        uid: cred.user.uid,
-        email: cred.user.email,
-        displayName: displayName.trim() || null,
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true },
-    );
+    await upsertUserProfileBestEffort(fb.db, cred.user, displayName);
     return cred.user;
   },
 
-  async signInGoogle(): Promise<User> {
+  async signInGoogle(): Promise<User | null> {
     const fb = ensureFirebase();
     if (!fb) throw new Error('Firebase is not configured.');
     const provider = new GoogleAuthProvider();
-    const cred = await signInWithPopup(fb.auth, provider);
-    await setDoc(
-      doc(fb.db, 'users', cred.user.uid),
-      {
-        uid: cred.user.uid,
-        email: cred.user.email,
-        displayName: cred.user.displayName,
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true },
-    );
-    return cred.user;
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    try {
+      const cred = await signInWithPopup(fb.auth, provider);
+      await upsertUserProfileBestEffort(fb.db, cred.user);
+      return cred.user;
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
+      if (code === 'auth/popup-blocked') {
+        await signInWithRedirect(fb.auth, provider);
+        return null;
+      }
+      throw err;
+    }
   },
 
   async resetPassword(email: string): Promise<void> {
